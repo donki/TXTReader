@@ -28,7 +28,10 @@ namespace TXTReader
                 return true;
             }
 
-            if (AppPlatform.ReturnToCaller())
+            // Solo desde el lector (apilado): si el fichero de la otra app no llego a abrirse o se
+            // salio del lector por el menu, atras en Acerca de cerraba la app en vez de ir a Inicio
+            // (visto en la tablet con las pruebas de interfaz, 2026-11-27).
+            if (Navigation.NavigationStack.Count > 1 && AppPlatform.ReturnToCaller())
                 return true;
 
             if (Navigation.ModalStack.Count > 0 || Navigation.NavigationStack.Count > 1)
@@ -42,6 +45,19 @@ namespace TXTReader
 
             AppPlatform.MoveTaskToBack();
             return true;
+        }
+
+        /// <summary>
+        /// Las filas del menu llevan el AutomationId de su FlyoutItem (MenuHome, MenuAbout) para
+        /// las pruebas de interfaz. AutomationId no admite enlace y solo se puede poner una vez.
+        /// </summary>
+        internal void OnMenuRowBindingContextChanged(object? sender, EventArgs e)
+        {
+            if (sender is VisualElement row && row.AutomationId is null
+                && row.BindingContext is BaseShellItem { AutomationId: { Length: > 0 } id })
+            {
+                row.AutomationId = id;
+            }
         }
 
         private void OnLanguageChanged(object? sender, EventArgs e) => UpdateMenuTexts();

@@ -17,7 +17,10 @@
          (A.9); nunca un color fijo que quede invisible en modo oscuro. -->
     <Shell.ItemTemplate>
         <DataTemplate x:DataType="mauiControls:BaseShellItem">
-            <Grid HeightRequest="52" Padding="20,0" ColumnDefinitions="24,*" ColumnSpacing="16">
+            <!-- El AutomationId de la fila (pruebas de interfaz, General 8.7) se copia del FlyoutItem
+                 en OnMenuRowBindingContextChanged: AutomationId no admite enlace. -->
+            <Grid HeightRequest="52" Padding="20,0" ColumnDefinitions="24,*" ColumnSpacing="16"
+                  BindingContextChanged="OnMenuRowBindingContextChanged">
                 <Image Grid.Column="0"
                        Source="{Binding FlyoutIcon}"
                        HeightRequest="22"
@@ -45,11 +48,11 @@
 
     <!-- Menu hamburguesa: Inicio + Acerca de (minimo obligatorio, A.9).
          Los titulos se localizan desde el code-behind (seccion 8). -->
-    <FlyoutItem x:Name="HomeFlyoutItem" Title="Home" FlyoutIcon="ic_home.png">
+    <FlyoutItem x:Name="HomeFlyoutItem" AutomationId="MenuHome" Title="Home" FlyoutIcon="ic_home.png">
         <ShellContent ContentTemplate="{DataTemplate pages:MainPage}" Route="MainPage" />
     </FlyoutItem>
 
-    <FlyoutItem x:Name="AboutFlyoutItem" Title="About" FlyoutIcon="ic_info.png">
+    <FlyoutItem x:Name="AboutFlyoutItem" AutomationId="MenuAbout" Title="About" FlyoutIcon="ic_info.png">
         <ShellContent ContentTemplate="{DataTemplate pages:AboutPage}" Route="AboutPage" />
     </FlyoutItem>
 
@@ -58,6 +61,7 @@
         <Grid Padding="20,12">
             <!-- La versión se toma de AppInfo en el code-behind: escrita a mano se quedaba vieja. -->
             <Label x:Name="VersionLabel"
+                   AutomationId="MenuVersion"
                    FontSize="12"
                    TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
                    VerticalOptions="Center"

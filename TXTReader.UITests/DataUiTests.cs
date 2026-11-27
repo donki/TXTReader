@@ -38,17 +38,17 @@ public sealed class DataUiTests
     public void T02_Un_json_se_abre_con_formato()
     {
         Open("datos.json", "application/json");
-        _s.Require(UiSession.Text("Barcelona"), "un valor del JSON", 15);
+        _s.Require(UiSession.TextContains("Barcelona"), "un valor del JSON", 15);
         _s.Shot("02-json");
         _s.Require(UiSession.Id("MarkdownToggle"), "el boton").Click();
-        _s.Require(UiSession.Text("Barcelona"), "el valor en el texto tal cual", 10);
+        _s.Require(UiSession.TextContains("Barcelona"), "el valor en el texto tal cual", 10);
     }
 
     [Fact]
     public void T03_Un_xml_se_abre_con_formato()
     {
         Open("datos.xml", "text/xml");
-        _s.Require(UiSession.Text("poblacion"), "una etiqueta del XML", 15);
+        _s.Require(UiSession.TextContains("poblacion"), "una etiqueta del XML", 15);
         _s.Shot("03-xml");
         _s.Require(UiSession.Id("MarkdownToggle"), "el boton").Click();
         _s.Require(UiSession.TextStartsWith("<?xml"), "el texto tal cual", 15);

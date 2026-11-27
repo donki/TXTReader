@@ -127,7 +127,7 @@ dotnet publish -f net10.0-android -c Release
 
 ## 🧪 Pruebas
 
-272 pruebas automatizadas (xUnit), sin dispositivo ni red. Además de la lógica (detección de
+274 pruebas automatizadas (xUnit), sin dispositivo ni red. Además de la lógica (detección de
 codificación sobre ficheros temporales, recientes, resaltado de la búsqueda, idiomas con las mismas
 claves en `AppResources.resx` y `AppResources.es.resx`, comprobación de versión), recorren las
 pantallas con su XAML real compilado para `net10.0` con Microsoft.Maui.Controls: la principal
@@ -141,6 +141,7 @@ locales y remotas, política sin red, colores de los dos temas, enlaces y el bot
 
 | Fecha | Pruebas | Cobertura de lo instrumentado | Cobertura sobre toda la app | Tiempo del banco |
 |---|---|---|---|---|
+| 2026-11-27 | 274 (todas pasan) | 98,2 % | **93,6 %** (1587 / 1696 líneas ejecutables) | ~2 s de pruebas |
 | 2026-11-25 | 272 (todas pasan) | 98,2 % | **93,5 %** (1580 / 1689 líneas ejecutables; desde este día solo cuenta código ejecutable, General §8.6, con `Mobile/Shared/cobertura-app.py`) | ~3 s de pruebas |
 | 2026-10-22 | 227 (todas pasan) | 98,1 % (1203 / 1226 líneas) | **94,1 %** (1203 / 1278 líneas) | ~1 s de pruebas, ~5 s con el arranque de `dotnet test` |
 | 2026-10-02 | 166 (todas pasan) | 97,9 % (889 / 908 líneas) | **92,6 %** (889 / 960 líneas) | ~1 s de pruebas, ~5 s con el arranque de `dotnet test` |
@@ -160,11 +161,12 @@ Android) y algunos `catch` de `LocalizationService` y `EncodingDetectionService`
 
 ### Pruebas de interfaz (§8.7)
 
-`TXTReader.UITests` (Appium + UiAutomator2, en el emulador MuMu): **4 pruebas E2E de la vista de
-Markdown**, ~20 s de tanda (más ~45 s de arranque de Appium). Abren un `.md` de muestra desde otra
-app, comprueban que sale renderizado, alternan con el texto tal cual, buscan, siguen un enlace (se
-abre fuera) y pasan al tema oscuro. Cómo se lanzan, en [`TXTReader.UITests/README.md`](TXTReader.UITests/README.md).
-La tanda mínima del resto de la app (menú, idioma, atrás, letra al 145 %) aún no está.
+`TXTReader.UITests` (Appium + UiAutomator2): **12 pruebas E2E**, ~2,5 min de tanda en la tablet de
+pruebas (Galaxy Tab A11, Android 16; 12 de 12 el 2026-11-27). La tanda mínima de §8.7: arranque y
+pantalla principal, cada entrada del menú, atrás según Mobile §7, idioma es/en desde Acerca de y la
+letra al 145 % sin textos cortados. Y las de las vistas: un `.md` abierto desde otra app sale
+renderizado, alterna con el texto tal cual, busca, sigue un enlace (se abre fuera) y pasa al tema
+oscuro; CSV, JSON y XML con formato. Cómo se lanzan, en [`TXTReader.UITests/README.md`](TXTReader.UITests/README.md).
 
 ## 🏗️ Arquitectura Técnica
 

@@ -13,6 +13,7 @@
 
                 <!-- Abrir fichero -->
                 <Button x:Name="SelectFileBtn"
+                        AutomationId="SelectFile"
                         Style="{StaticResource PrimaryButton}"
                         HeightRequest="55"
                         Clicked="OnSelectFileClicked"
@@ -24,6 +25,7 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Grid.Column="0"
                                    x:Name="RecentFilesLabel"
+                                   AutomationId="RecentFilesTitle"
                                    Style="{StaticResource CardTitle}"
                                    VerticalOptions="Center" />
                             <Image Grid.Column="1"
@@ -34,6 +36,7 @@
                         </Grid>
 
                         <CollectionView x:Name="RecentFilesCollection"
+                                        AutomationId="RecentFiles"
                                         ItemsSource="{Binding RecentFiles}"
                                         HeightRequest="250">
                             <CollectionView.ItemTemplate>
@@ -93,6 +96,7 @@
 
                 <!-- Acerca de -->
                 <Button x:Name="AboutBtn"
+                        AutomationId="MainAbout"
                         Style="{StaticResource OutlineButton}"
                         Clicked="OnAboutClicked"
                         HorizontalOptions="Fill" />

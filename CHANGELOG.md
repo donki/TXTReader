@@ -5,18 +5,37 @@ Todos los cambios relevantes de TXT Reader se documentan en este archivo.
 El formato sigue las pautas de la constitucion del proyecto (versionado
 sincronizado entre `ApplicationDisplayVersion` y `ApplicationVersion`).
 
-## Sin publicar
+## [2026.11.27.1] (versionCode 2026112701)
+
+Sin publicar todavía; incluye lo que se preparó como 2026.11.26.0 (no llegó a publicarse).
 
 ### Corregido
 - **Un fichero abierto desde otra app con una URI sin nombre** (por ejemplo
   `content://media/external/file/1000070244`) enseñaba el número de título y un `.md` no pasaba a
   la vista de Markdown. Ahora el título es el nombre visible que da la otra app y, si no lo da o no
   tiene extensión, se deduce del tipo MIME (`text/markdown` → `.md`; también JSON, CSV, XML y GPX).
-  Visto en el Xiaomi el 2026-11-16; probado con pruebas, falta verlo en el móvil.
+  Visto el fallo en el Xiaomi el 2026-11-16; el arreglo, comprobado en el Xiaomi el 2026-11-26 con
+  el APK Release (con y sin tipo MIME).
+- **Atrás en Acerca de cerraba la app** si antes se había abierto un fichero desde otra app y no
+  se había vuelto con atrás desde el lector (por ejemplo, si el fichero no llegó a abrirse o se fue
+  a Acerca de por el menú). Ahora volver a la otra app solo pasa desde el lector; en las demás
+  pantallas atrás va a Inicio (Mobile §7). Lo encontraron las pruebas de interfaz nuevas en la
+  tablet de pruebas (Android 16).
 
 ### Pruebas
-- 272 pruebas; la cobertura de toda la app se mide con el script común y cuenta solo código
-  ejecutable (General §8.6): 93,5 %.
+- 274 pruebas; la cobertura de toda la app se mide con el script común y cuenta solo código
+  ejecutable (General §8.6): 93,6 %.
+- **Tanda mínima de pruebas de interfaz (General §8.7)**: arranque y pantalla principal, cada
+  entrada del menú, atrás según Mobile §7, cambio de idioma es/en desde Acerca de (y que se guarda)
+  y la letra al 145 % sin textos que se salgan o se recorten; `AutomationId` en la principal,
+  Acerca de y las filas del menú. 12 de 12 en la Galaxy Tab A11 (Android 16) el 2026-11-27, junto
+  con las E2E de Markdown y de datos, que ahora también pasan en ella (muestras en una carpeta
+  creada por la app, comprobación por contenido en JSON y XML, pantalla fija en vertical).
+
+*English:* Files opened from another app through a nameless link (such as a gallery
+`content://media/...` address) now show the file name as the title and open Markdown files in the
+Markdown view, instead of showing a number. Back in About no longer closes the app after a file
+was opened from another app.
 
 ## [2026.10.31.0] (versionCode 2026103100)
 

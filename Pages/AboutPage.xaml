@@ -21,7 +21,7 @@
                            TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
                            HorizontalOptions="Center" />
 
-                    <Label x:Name="VersionLabel"
+                    <Label x:Name="VersionLabel" AutomationId="AboutVersion"
                            Style="{StaticResource HintText}"
                            FontSize="16"
                            HorizontalOptions="Center" />
@@ -56,11 +56,11 @@
             <!-- Idioma -->
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Padding="25,20" Spacing="15">
-                    <Label x:Name="LanguageTitleLabel" Style="{StaticResource CardTitle}" />
+                    <Label x:Name="LanguageTitleLabel" AutomationId="LanguageTitle" Style="{StaticResource CardTitle}" />
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                         <Button Grid.Column="0"
-                                x:Name="SpanishButton"
+                                x:Name="SpanishButton" AutomationId="LanguageEs"
                                 Text="🇪🇸 Español"
                                 FontSize="14"
                                 LineBreakMode="WordWrap"
@@ -68,7 +68,7 @@
                                 Clicked="OnSpanishClicked" />
 
                         <Button Grid.Column="1"
-                                x:Name="EnglishButton"
+                                x:Name="EnglishButton" AutomationId="LanguageEn"
                                 Text="🇺🇸 English"
                                 FontSize="14"
                                 LineBreakMode="WordWrap"
@@ -150,7 +150,7 @@
             </Border>
 
             <!-- Volver -->
-            <Button x:Name="BackButton"
+            <Button x:Name="BackButton" AutomationId="AboutBack"
                     Style="{StaticResource PrimaryButton}"
                     HeightRequest="50"
                     Clicked="OnBackClicked"

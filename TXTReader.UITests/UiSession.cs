@@ -17,7 +17,7 @@ namespace TXTReader.UITests;
 /// <c>TXT_APPIUM_URL</c> (<c>http://127.0.0.1:4723/</c>), <c>TXT_APPIUM</c>
 /// (<c>D:\dev\appium\node_modules\.bin\appium.cmd</c>), <c>APPIUM_HOME</c>
 /// (<c>D:\dev\appium-home</c>), <c>ANDROID_HOME</c> (<c>D:\dev\android-sdk</c>) y <c>TXT_APK</c>
-/// (APK a instalar antes de empezar).
+/// (APK a instalar antes de empezar), <c>TXT_NORESET=1</c> (no borrar los datos de la app).
 /// </remarks>
 public sealed class UiSession : IDisposable
 {
@@ -49,7 +49,13 @@ public sealed class UiSession : IDisposable
             _server = StartServer(url, androidHome);
         }
 
+        LockPortrait();
+        // Proceso nuevo aunque no se borren los datos: un proceso que ya vivia no ve la carpeta de
+        // muestras si se borro y se volvio a crear por debajo (se queda «Archivo no accesible»).
+        Adb($"shell am force-stop {Package}");
+        OriginalNight = Adb("shell cmd uimode night").Contains("yes");
         SetNightMode(false);
+        OriginalFontScale = Adb("shell settings get system font_scale").Trim();
 
         var options = new AppiumOptions
         {
@@ -60,7 +66,9 @@ public sealed class UiSession : IDisposable
         options.AddAdditionalAppiumOption("appPackage", Package);
         options.AddAdditionalAppiumOption("appWaitActivity", "*");
         // noReset=false: Appium hace «pm clear» antes de abrir (sin recientes ni preferencias).
-        options.AddAdditionalAppiumOption("noReset", false);
+        // Con TXT_NORESET=1 no se borra nada: para un dispositivo con la app ya en uso (la tablet
+        // de pruebas), donde las pruebas no dependen de empezar de cero.
+        options.AddAdditionalAppiumOption("noReset", Environment.GetEnvironmentVariable("TXT_NORESET") == "1");
         options.AddAdditionalAppiumOption("fullReset", false);
         options.AddAdditionalAppiumOption("newCommandTimeout", 300);
         options.AddAdditionalAppiumOption("autoGrantPermissions", true);
@@ -72,6 +80,28 @@ public sealed class UiSession : IDisposable
 
         Driver = new AndroidDriver(url, options, TimeSpan.FromMinutes(3));
         Driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+    }
+
+    /// <summary>Tema oscuro del sistema al empezar: se deja igual al acabar.</summary>
+    public bool OriginalNight { get; }
+
+    /// <summary>Letra del sistema al empezar («null» si nunca se cambio): se deja igual al acabar.</summary>
+    public string OriginalFontScale { get; }
+
+    // ---------------------------------------------------------------- textos
+
+    private static readonly Lazy<Dictionary<string, string>> English = new(() => Resx("AppResources.resx"));
+    private static readonly Lazy<Dictionary<string, string>> Spanish = new(() => Resx("AppResources.es.resx"));
+
+    /// <summary>Un texto de la app en un idioma, leido de sus .resx (los mismos que compila la app).</summary>
+    public static string T(string key, string language) =>
+        (language == "es" ? Spanish : English).Value[key];
+
+    private static Dictionary<string, string> Resx(string file)
+    {
+        var path = Path.Combine(ProjectDir(), "..", "Resources", "Strings", file);
+        return System.Xml.Linq.XDocument.Load(path).Root!.Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "");
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -105,9 +135,36 @@ public sealed class UiSession : IDisposable
     public static By Id(string automationId) =>
         By.XPath($"//*[@resource-id='{Package}:id/{automationId}' or @content-desc='{automationId}']");
 
+    /// <summary>Baja por la zona desplazable hasta el control con ese AutomationId.</summary>
+    public static By ScrollTo(string automationId) =>
+        MobileBy.AndroidUIAutomator(
+            "new UiScrollable(new UiSelector().scrollable(true))" +
+            $".scrollIntoView(new UiSelector().resourceId(\"{Package}:id/{automationId}\"))");
+
+    public void Back() => Driver.Navigate().Back();
+
+    public AppState State() => Driver.GetAppState(Package);
+
+    /// <summary>Cierra la app y la vuelve a abrir (conserva los datos).</summary>
+    public void Restart()
+    {
+        Driver.TerminateApp(Package);
+        Driver.ActivateApp(Package);
+    }
+
+    public void SetFontScale(string scale) =>
+        Adb(scale == "null" ? "shell settings delete system font_scale" : $"shell settings put system font_scale {scale}");
+
     /// <summary>Un texto que se ve (tambien los del documento dentro del WebView).</summary>
     public static By Text(string text) =>
         By.XPath($"//*[@text='{text}' or @content-desc='{text}']");
+
+    /// <summary>
+    /// Un texto que contiene otro. En la tablet (WebView de Android 16) el JSON y el XML coloreados
+    /// llegan con las comillas y los signos en el mismo nodo («"Barcelona"», «&lt;poblacion&gt;»).
+    /// </summary>
+    public static By TextContains(string text) =>
+        By.XPath($"//*[contains(@text,'{text}') or contains(@content-desc,'{text}')]");
 
     public static By TextStartsWith(string text) =>
         By.XPath($"//*[starts-with(@text,'{text}') or starts-with(@content-desc,'{text}')]");
@@ -125,8 +182,14 @@ public sealed class UiSession : IDisposable
     /// <summary>Copia un fichero de Muestras/ a la carpeta de la app en el dispositivo.</summary>
     public string Push(string sample)
     {
+        LockPortrait();
         var local = Path.Combine(AppContext.BaseDirectory, "Muestras", sample);
-        Adb($"shell mkdir -p {DeviceFolder}");
+        // La carpeta la crea la app (run-as, con la build de pruebas): si la crea la shell queda a su
+        // nombre y en Android 16 (la tablet) la app no puede entrar y ve el fichero como inexistente.
+        if (!Adb($"shell run-as {Package} mkdir -p {DeviceFolder} && echo ok").Contains("ok"))
+        {
+            Adb($"shell mkdir -p {DeviceFolder}");
+        }
         Adb($"push \"{local}\" {DeviceFolder}/{sample}");
         return $"{DeviceFolder}/{sample}";
     }
@@ -134,6 +197,17 @@ public sealed class UiSession : IDisposable
     /// <summary>Abre un fichero del dispositivo en la app como lo haria otra app («Abrir con»).</summary>
     public void OpenWithApp(string devicePath, string mime) =>
         Adb($"shell am start -a android.intent.action.VIEW -d file://{devicePath} -t {mime} -p {Package}");
+
+    /// <summary>
+    /// Fija la pantalla en vertical. La tablet de pruebas vuelve sola a horizontal entre app y app
+    /// aunque el giro este bloqueado: se repite antes de cada prueba.
+    /// </summary>
+    public void LockPortrait()
+    {
+        Adb("shell settings put system accelerometer_rotation 0");
+        Adb("shell settings put system user_rotation 0");
+        Adb("shell cmd window user-rotation lock 0");
+    }
 
     public void SetNightMode(bool dark) => Adb($"shell cmd uimode night {(dark ? "yes" : "no")}");
 
@@ -180,7 +254,8 @@ public sealed class UiSession : IDisposable
     {
         try
         {
-            SetNightMode(false);
+            SetNightMode(OriginalNight);
+            SetFontScale(OriginalFontScale);
             Adb($"shell rm -rf {DeviceFolder}");
         }
         catch

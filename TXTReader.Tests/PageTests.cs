@@ -488,6 +488,29 @@ public sealed class AppShellTests : IDisposable
     }
 
     [Fact]
+    public void MenuRows_TakeTheAutomationIdOfTheirItem_Once()
+    {
+        var shell = new AppShell();
+        var home = Field<FlyoutItem>(shell, "HomeFlyoutItem");
+        var about = Field<FlyoutItem>(shell, "AboutFlyoutItem");
+
+        var row = new Grid { BindingContext = home };
+        shell.OnMenuRowBindingContextChanged(row, EventArgs.Empty);
+        Assert.Equal("MenuHome", row.AutomationId);
+
+        // Ya puesto no se cambia (MAUI no deja ponerlo dos veces).
+        row.BindingContext = about;
+        shell.OnMenuRowBindingContextChanged(row, EventArgs.Empty);
+        Assert.Equal("MenuHome", row.AutomationId);
+
+        // Sin item del Shell no se pone nada.
+        var empty = new Grid { BindingContext = "otro" };
+        shell.OnMenuRowBindingContextChanged(empty, EventArgs.Empty);
+        Assert.Null(empty.AutomationId);
+        Assert.Equal("MenuAbout", about.AutomationId);
+    }
+
+    [Fact]
     public void Back_ClosesTheMenu_ThenGoesHome_ThenHidesTheApp()
     {
         var shell = AppShellTests.ShowShell(_h.App);
@@ -517,6 +540,21 @@ public sealed class AppShellTests : IDisposable
         Assert.Equal(1, _h.ReturnedToCaller);
         Assert.Equal(0, _h.MovedToBack);   // no manda al fondo la tarea de la otra app
         Assert.Equal(2, shell.Navigation.NavigationStack.Count);
+    }
+
+    [Fact]
+    public void Back_InAboutFromTheMenu_GoesHome_EvenIfAFileCameFromAnotherApp()
+    {
+        // El fichero de la otra app no llego a abrirse (o se salio del lector por el menu): en
+        // Acerca de, atras va a Inicio y no cierra la app.
+        var shell = AppShellTests.ShowShell(_h.App);
+        shell.CurrentItem = Field<FlyoutItem>(shell, "AboutFlyoutItem");
+        _h.ReturnToCallerResult = true;
+
+        Assert.True(shell.SendBackButtonPressed());
+
+        Assert.Equal(0, _h.ReturnedToCaller);
+        Assert.Same(Field<FlyoutItem>(shell, "HomeFlyoutItem"), shell.CurrentItem);
     }
 
     [Fact]
