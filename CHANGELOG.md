@@ -5,9 +5,21 @@ Todos los cambios relevantes de TXT Reader se documentan en este archivo.
 El formato sigue las pautas de la constitucion del proyecto (versionado
 sincronizado entre `ApplicationDisplayVersion` y `ApplicationVersion`).
 
+## [2026.12.06.0] (versionCode 2026120600)
+
+Es la 2026.11.27.1 (que no llegó a publicarse) con versión nueva para los paquetes, más:
+
+### Cambiado
+- **También para móviles con Android de 32 bits**: el paquete de Google Play lleva ahora las
+  arquitecturas `armeabi-v7a`, `arm64-v8a` y `x86_64` (.NET 10 solo compilaba las de 64 bits y
+  móviles como el Galaxy A20e no podían descargarla).
+
+*English:* The Google Play package now also includes 32-bit Android (armeabi-v7a), so older
+32-bit phones can download it.
+
 ## [2026.11.27.1] (versionCode 2026112701)
 
-Sin publicar todavía; incluye lo que se preparó como 2026.11.26.0 (no llegó a publicarse).
+No llegó a publicarse: va dentro de la 2026.12.06.0. Incluye lo que se preparó como 2026.11.26.0.
 
 ### Corregido
 - **Un fichero abierto desde otra app con una URI sin nombre** (por ejemplo
