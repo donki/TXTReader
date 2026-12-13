@@ -5,6 +5,14 @@ Todos los cambios relevantes de TXT Reader se documentan en este archivo.
 El formato sigue las pautas de la constitucion del proyecto (versionado
 sincronizado entre `ApplicationDisplayVersion` y `ApplicationVersion`).
 
+## [2026.12.13.0] (versionCode 2026121300)
+
+### Cambiado
+- **Código DEX reducido con R8** (aviso de Google Play del 2026-12-10: más de 10 MB de DEX sin
+  optimizar, plazo 15-2-2027): `AndroidLinkTool=r8` en Release y reglas propias en
+  `Platforms/Android/proguard.cfg`. El DEX pasa de 14,8 MB a 6,7 MB. Probada en un móvil real con
+  Android 16 (abrir un Markdown, vista renderizada y de texto, búsqueda, giro, menú): sin cierres.
+
 ## [2026.12.06.0] (versionCode 2026120600)
 
 Es la 2026.11.27.1 (que no llegó a publicarse) con versión nueva para los paquetes, más:
