@@ -427,3 +427,57 @@ public class FileIntentServiceTests
         Assert.Equal(new[] { "/a.txt|a.txt" }, received);
     }
 }
+
+public sealed class RecentFileFormatterTests : IDisposable
+{
+    private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
+
+    public RecentFileFormatterTests() => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+
+    public void Dispose() => CultureInfo.CurrentCulture = _culture;
+
+    private static string Text(string key) => key switch { "RecentToday" => "Today", "RecentYesterday" => "Yesterday", _ => key };
+
+    [Theory]
+    [InlineData(0, "1 KB")]
+    [InlineData(1536, "2 KB")]
+    [InlineData(1048575, "1024 KB")]
+    [InlineData(1048576, "1.0 MB")]
+    [InlineData(2621440, "2.5 MB")]
+    public void Size(long bytes, string expected) => Assert.Equal(expected, RecentFileFormatter.Size(bytes));
+
+    [Fact]
+    public void Size_UsesTheCultureDecimalSeparator()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("es-ES");
+        Assert.Equal("2,5 MB", RecentFileFormatter.Size(2621440));
+    }
+
+    [Fact]
+    public void LastOpened_TodayAndYesterday_ShowTheTime_OlderShowsTheDate()
+    {
+        var now = new DateTime(2026, 12, 17, 18, 0, 0);
+
+        Assert.Equal("Today 9:05 AM", RecentFileFormatter.LastOpened(new DateTime(2026, 12, 17, 9, 5, 0), now, Text));
+        Assert.Equal("Yesterday 11:59 PM", RecentFileFormatter.LastOpened(new DateTime(2026, 12, 16, 23, 59, 0), now, Text));
+        Assert.Equal("12/1/2026", RecentFileFormatter.LastOpened(new DateTime(2026, 12, 1, 12, 0, 0), now, Text));
+    }
+
+    [Fact]
+    public void Details_IsTheSize_OrEmptyWhenTheFileIsGone()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"txtreader-{Guid.NewGuid():N}.txt");
+        File.WriteAllBytes(path, new byte[3000]);
+        try
+        {
+            Assert.Equal("3 KB", RecentFileFormatter.Details(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        Assert.Equal(string.Empty, RecentFileFormatter.Details(path));
+        Assert.Equal(string.Empty, RecentFileFormatter.Details("\0bad"));
+    }
+}

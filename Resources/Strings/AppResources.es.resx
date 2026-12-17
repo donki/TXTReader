@@ -306,4 +306,19 @@ Intenta descargar el archivo localmente primero.</value>
   <data name="ShowXml" xml:space="preserve">
     <value>Ver XML con formato</value>
   </data>
+  <data name="MainTagline" xml:space="preserve">
+    <value>Tus textos, solo en tu dispositivo</value>
+  </data>
+  <data name="NoRecentFilesHint" xml:space="preserve">
+    <value>Abre un archivo de texto y aparecerá aquí</value>
+  </data>
+  <data name="RecentToday" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="RecentYesterday" xml:space="preserve">
+    <value>Ayer</value>
+  </data>
+  <data name="RemoveRecent" xml:space="preserve">
+    <value>Quitar de recientes</value>
+  </data>
 </root>

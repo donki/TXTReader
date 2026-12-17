@@ -108,5 +108,13 @@ namespace TXTReader.Services
         public string FilePath { get; set; } = string.Empty;
         public string FileName { get; set; } = string.Empty;
         public DateTime LastOpened { get; set; }
+
+        /// <summary>Tamaño ya formateado para la lista (no se guarda).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string Details { get; set; } = string.Empty;
+
+        /// <summary>«Hoy 10:30», «Ayer…» o la fecha, ya formateado para la lista (no se guarda).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string LastOpenedText { get; set; } = string.Empty;
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using TXTReader.Services;
 
 namespace TXTReader.Pages
@@ -11,6 +12,13 @@ namespace TXTReader.Pages
         public ObservableCollection<RecentFile> RecentFiles { get; set; } = new();
 
         public string NoRecentFilesText => _localizationService.GetString("NoRecentFiles");
+        public string NoRecentFilesHint => _localizationService.GetString("NoRecentFilesHint");
+
+        /// <summary>Descripcion del boton de quitar de cada fila (lector de pantalla): el boton es solo un icono.</summary>
+        public string RemoveRecentText => _localizationService.GetString("RemoveRecent");
+
+        /// <summary>Hora de referencia para «Hoy» / «Ayer» (las pruebas la fijan).</summary>
+        internal Func<DateTime> Now { get; set; } = () => DateTime.Now;
 
         /// <summary>Comprobacion de version (en la app la da el contenedor de servicios de MAUI).</summary>
         internal Func<UpdateService?> UpdateServiceProvider { get; set; }
@@ -64,31 +72,41 @@ namespace TXTReader.Pages
 
         private void UpdateTexts()
         {
-            // El titulo de la barra de navegacion ya identifica la app: la cabecera con
-            // "TXT Reader" / "Lector de archivos de texto" y el rotulo "Abrir archivo" se
-            // quitaron por repetir lo mismo tres veces (nota de autor del 2026-08-01).
+            // Mismo estilo que la biblioteca de PDF Reader (nota de autor del 2026-12-17): la tarjeta
+            // de cabecera lleva el nombre y el lema; el rotulo de recientes va en mayusculas.
             Title = _localizationService.GetString("AppName");
+            AppNameLabel.Text = _localizationService.GetString("AppName");
+            TaglineLabel.Text = _localizationService.GetString("MainTagline");
             SelectFileBtn.Text = _localizationService.GetString("SelectFile");
-            RecentFilesLabel.Text = _localizationService.GetString("RecentFiles");
-            // NoRecentFilesLabel está en un template, se manejará con binding
-            AboutBtn.Text = _localizationService.GetString("AboutTitle");
+            RecentFilesLabel.Text = _localizationService.GetString("RecentFiles").ToUpper(CultureInfo.CurrentCulture);
+            // El boton de Acerca de es solo un icono: el texto va al lector de pantalla.
+            SemanticProperties.SetDescription(AboutBtn, _localizationService.GetString("AboutTitle"));
         }
 
         private void OnLanguageChanged(object? sender, EventArgs e)
         {
             UpdateTexts();
             OnPropertyChanged(nameof(NoRecentFilesText));
+            OnPropertyChanged(nameof(NoRecentFilesHint));
+            OnPropertyChanged(nameof(RemoveRecentText));
+            _ = LoadRecentFiles();
         }
 
         internal async Task LoadRecentFiles()
         {
             // Usar el método que automáticamente filtra archivos que no existen
             var validRecentFiles = await _recentFilesService.GetValidRecentFilesAsync();
+            var now = Now();
             RecentFiles.Clear();
             foreach (var file in validRecentFiles)
             {
+                file.Details = RecentFileFormatter.Details(file.FilePath);
+                file.LastOpenedText = RecentFileFormatter.LastOpened(file.LastOpened, now, _localizationService.GetString);
                 RecentFiles.Add(file);
             }
+
+            // El rotulo quedaria encima del aviso de «no hay archivos recientes».
+            RecentFilesLabel.IsVisible = RecentFiles.Count > 0;
         }
 
         private async void OnSelectFileClicked(object? sender, EventArgs e) => await SelectFileAsync();
@@ -167,6 +185,18 @@ namespace TXTReader.Pages
                 _ = MobileLogService.LogAsync($"OpenFile: ERROR - {ex.Message}\n{ex.StackTrace}");
                 await AlertAsync(_localizationService.GetString("Error"), $"{_localizationService.GetString("FileOpenError")}: {ex.Message}");
             }
+        }
+
+        private async void OnRemoveRecentClicked(object? sender, EventArgs e) => await RemoveRecentAsync((sender as BindableObject)?.BindingContext as RecentFile);
+
+        /// <summary>Quita el archivo de la lista de recientes; el fichero no se toca.</summary>
+        internal async Task RemoveRecentAsync(RecentFile? recentFile)
+        {
+            if (recentFile is null)
+                return;
+
+            await _recentFilesService.RemoveRecentFileAsync(recentFile.FilePath);
+            await LoadRecentFiles();
         }
 
         private async void OnAboutClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new AboutPage());

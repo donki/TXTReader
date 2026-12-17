@@ -23,7 +23,8 @@ public sealed class AppUiTests
     public void T01_Arranca_y_llega_a_la_pantalla_principal()
     {
         GoHome();
-        _s.Require(UiSession.Id("RecentFilesTitle"), "el titulo de recientes");
+        // El rotulo de recientes solo sale con algun archivo en la lista (como en PDF Reader).
+        _s.Require(UiSession.Id("SelectFile"), "el boton de abrir de la principal");
         _s.Require(UiSession.ScrollTo("MainAbout"), "el boton Acerca de de la principal");
         Assert.NotNull(_s.WaitFor(UiSession.Text(UiSession.T("AppName", "es")), 3));
         _s.Shot("app-01-principal");
@@ -112,7 +113,10 @@ public sealed class AppUiTests
                 _s.Require(UiSession.Id("MenuHome"), "Inicio en el menu").Click();
 
                 Assert.Equal(UiSession.T("SelectFile", lang), _s.Require(UiSession.Id("SelectFile"), "la principal", 10).Text);
-                Assert.Equal(UiSession.T("RecentFiles", lang), _s.Require(UiSession.Id("RecentFilesTitle"), "recientes").Text);
+                // El rotulo va en mayusculas y solo sale si hay recientes.
+                var recent = _s.WaitFor(UiSession.Id("RecentFilesTitle"), 2);
+                if (recent != null)
+                    Assert.Equal(UiSession.T("RecentFiles", lang).ToUpperInvariant(), recent.Text);
 
                 // Se guarda: al volver a abrir la app sigue en ese idioma.
                 _s.Restart();

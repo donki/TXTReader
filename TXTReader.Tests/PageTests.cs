@@ -38,15 +38,23 @@ public sealed class MainPageTests : IDisposable
 
         Assert.Equal("TXT Reader", page.Title);
         Assert.Equal("Select File", Field<Button>(page, "SelectFileBtn").Text);
-        Assert.Equal("Recent Files", Field<Label>(page, "RecentFilesLabel").Text);
-        Assert.Equal("About", Field<Button>(page, "AboutBtn").Text);
+        Assert.Equal("RECENT FILES", Field<Label>(page, "RecentFilesLabel").Text);
+        Assert.Equal("TXT Reader", Field<Label>(page, "AppNameLabel").Text);
+        Assert.Equal("Your texts, only on your device", Field<Label>(page, "TaglineLabel").Text);
+        Assert.Equal("About", SemanticProperties.GetDescription(Field<Button>(page, "AboutBtn")));
+        Assert.True(string.IsNullOrEmpty(Field<Button>(page, "AboutBtn").Text));
         Assert.Equal("No recent files", page.NoRecentFilesText);
+        Assert.Equal("Open a text file and it will appear here", page.NoRecentFilesHint);
+        Assert.Equal("Remove from recent files", page.RemoveRecentText);
 
         LocalizationService.Instance.SetLanguage("es");
 
         Assert.Equal("Seleccionar Archivo", Field<Button>(page, "SelectFileBtn").Text);
-        Assert.Equal("Acerca de", Field<Button>(page, "AboutBtn").Text);
+        Assert.Equal("Acerca de", SemanticProperties.GetDescription(Field<Button>(page, "AboutBtn")));
+        Assert.Equal("Tus textos, solo en tu dispositivo", Field<Label>(page, "TaglineLabel").Text);
         Assert.Contains(nameof(MainPage.NoRecentFilesText), changed);
+        Assert.Contains(nameof(MainPage.NoRecentFilesHint), changed);
+        Assert.Contains(nameof(MainPage.RemoveRecentText), changed);
     }
 
     [Fact]
@@ -62,6 +70,53 @@ public sealed class MainPageTests : IDisposable
 
         Assert.Equal(new[] { "kept.txt" }, page.RecentFiles.Select(f => f.FileName));
         Assert.Same(page, page.BindingContext);
+        Assert.Equal("1 KB", page.RecentFiles[0].Details);
+        Assert.StartsWith("Today ", page.RecentFiles[0].LastOpenedText);
+        Assert.True(Field<Label>(page, "RecentFilesLabel").IsVisible);
+    }
+
+    [Fact]
+    public async Task RecentFiles_EmptyList_HidesTheSectionLabel()
+    {
+        var (page, _) = Open();
+        await page.LoadRecentFiles();
+
+        Assert.Empty(page.RecentFiles);
+        Assert.False(Field<Label>(page, "RecentFilesLabel").IsVisible);
+    }
+
+    [Fact]
+    public async Task RemoveRecent_ForgetsTheFile_ButKeepsItOnDisk()
+    {
+        var a = _h.Temp.File("a.txt", "a");
+        var b = _h.Temp.File("b.txt", "b");
+        var service = new RecentFilesService();
+        await service.AddRecentFileAsync(a, "a.txt");
+        await service.AddRecentFileAsync(b, "b.txt");
+        var (page, _) = Open();
+        await page.LoadRecentFiles();
+
+        await page.RemoveRecentAsync(null);
+        Assert.Equal(2, page.RecentFiles.Count);
+
+        await page.RemoveRecentAsync(page.RecentFiles.Single(f => f.FileName == "a.txt"));
+
+        Assert.Equal(new[] { "b.txt" }, page.RecentFiles.Select(f => f.FileName));
+        Assert.Equal(new[] { "b.txt" }, (await service.GetRecentFilesAsync()).Select(f => f.FileName));
+        Assert.True(File.Exists(a));
+    }
+
+    [Fact]
+    public async Task RemoveButton_UsesTheRowContext()
+    {
+        var a = _h.Temp.File("a.txt", "a");
+        await new RecentFilesService().AddRecentFileAsync(a, "a.txt");
+        var (page, _) = Open();
+        await page.LoadRecentFiles();
+
+        Raise(page, "OnRemoveRecentClicked", new Button { BindingContext = page.RecentFiles[0] }, EventArgs.Empty);
+
+        Assert.True(SpinWait.SpinUntil(() => page.RecentFiles.Count == 0, 2000));
     }
 
     [Fact]

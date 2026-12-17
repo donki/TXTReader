@@ -1,108 +1,129 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:services="clr-namespace:TXTReader.Services"
+             xmlns:pages="clr-namespace:TXTReader.Pages"
              x:Class="TXTReader.Pages.MainPage">
 
-    <Grid>
+    <!-- Mismo estilo que la biblioteca de PDF Reader (nota de autor del 2026-12-17): tarjeta de
+         cabecera con logo, nombre y lema; los recientes como tarjetas sueltas con tamaño y fecha;
+         y el boton de abrir abajo, siempre a mano. -->
+    <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- Contenido. La cabecera de marca ("TXT Reader" / "Lector de archivos de texto") se
-             quito: repetia el titulo de la barra de navegacion y el de la tarjeta de abrir
-             fichero, tres veces lo mismo (nota de autor del 2026-08-01). -->
-        <ScrollView Padding="20">
-            <VerticalStackLayout Spacing="20">
+        <!-- Cabecera -->
+        <Border Grid.Row="0"
+                Style="{StaticResource ListCard}"
+                Margin="16,16,16,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" Padding="18,16" ColumnSpacing="14">
+                <Image Grid.Column="0"
+                       Source="app_logo.png"
+                       WidthRequest="40"
+                       HeightRequest="40"
+                       VerticalOptions="Center" />
 
-                <!-- Abrir fichero -->
-                <Button x:Name="SelectFileBtn"
-                        AutomationId="SelectFile"
-                        Style="{StaticResource PrimaryButton}"
-                        HeightRequest="55"
-                        Clicked="OnSelectFileClicked"
-                        HorizontalOptions="Fill" />
+                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                    <Label x:Name="AppNameLabel"
+                           Style="{StaticResource HeaderTitle}" />
+                    <Label x:Name="TaglineLabel"
+                           Style="{StaticResource HintText}" />
+                </VerticalStackLayout>
 
-                <!-- Recientes -->
-                <Border Style="{StaticResource Card}">
-                    <VerticalStackLayout Padding="25,20" Spacing="15">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Grid.Column="0"
-                                   x:Name="RecentFilesLabel"
-                                   AutomationId="RecentFilesTitle"
-                                   Style="{StaticResource CardTitle}"
-                                   VerticalOptions="Center" />
-                            <Image Grid.Column="1"
-                                   Source="ic_recent.png"
-                                   WidthRequest="20"
-                                   HeightRequest="20"
-                                   VerticalOptions="Center" />
-                        </Grid>
-
-                        <CollectionView x:Name="RecentFilesCollection"
-                                        AutomationId="RecentFiles"
-                                        ItemsSource="{Binding RecentFiles}"
-                                        HeightRequest="250">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}"
-                                            StrokeThickness="0"
-                                            Padding="0"
-                                            Margin="0,5">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="8" />
-                                        </Border.StrokeShape>
-                                        <Grid Padding="15,12" ColumnDefinitions="Auto,*,Auto">
-                                            <Grid.GestureRecognizers>
-                                                <TapGestureRecognizer Tapped="OnRecentFileSelected" />
-                                            </Grid.GestureRecognizers>
-
-                                            <Image Grid.Column="0"
-                                                   Source="ic_file.png"
-                                                   WidthRequest="18"
-                                                   HeightRequest="18"
-                                                   VerticalOptions="Center" />
-
-                                            <VerticalStackLayout Grid.Column="1"
-                                                                 Spacing="2"
-                                                                 Margin="12,0,0,0"
-                                                                 VerticalOptions="Center">
-                                                <Label Text="{Binding FileName}"
-                                                       Style="{StaticResource BodyText}"
-                                                       FontAttributes="Bold"
-                                                       LineBreakMode="TailTruncation" />
-                                                <Label Text="{Binding LastOpened, StringFormat='{0:dd/MM/yyyy HH:mm}'}"
-                                                       Style="{StaticResource HintText}" />
-                                            </VerticalStackLayout>
-
-                                            <Label Grid.Column="2"
-                                                   Text="›"
-                                                   FontSize="22"
-                                                   Style="{StaticResource HintText}"
-                                                   VerticalOptions="Center" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                            <CollectionView.EmptyView>
-                                <VerticalStackLayout Padding="20" HorizontalOptions="Center">
-                                    <Label Text="📂"
-                                           FontSize="40"
-                                           HorizontalOptions="Center" />
-                                    <Label Text="{Binding NoRecentFilesText}"
-                                           Style="{StaticResource HintText}"
-                                           HorizontalOptions="Center" />
-                                </VerticalStackLayout>
-                            </CollectionView.EmptyView>
-                        </CollectionView>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Acerca de -->
-                <Button x:Name="AboutBtn"
+                <Button Grid.Column="2"
+                        x:Name="AboutBtn"
                         AutomationId="MainAbout"
-                        Style="{StaticResource OutlineButton}"
+                        ImageSource="{AppThemeBinding Light=ic_info.png, Dark=ic_info_dark.png}"
+                        Style="{StaticResource CardIconButton}"
                         Clicked="OnAboutClicked"
-                        HorizontalOptions="Fill" />
+                        VerticalOptions="Center" />
+            </Grid>
+        </Border>
 
-            </VerticalStackLayout>
-        </ScrollView>
+        <!-- Recientes -->
+        <CollectionView Grid.Row="1"
+                        x:Name="RecentFilesCollection"
+                        AutomationId="RecentFiles"
+                        ItemsSource="{Binding RecentFiles}"
+                        Margin="16,8"
+                        SelectionMode="None">
+
+            <CollectionView.Header>
+                <Label x:Name="RecentFilesLabel"
+                       AutomationId="RecentFilesTitle"
+                       Style="{StaticResource SectionLabel}"
+                       Margin="4,8,4,10" />
+            </CollectionView.Header>
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="30,60" Spacing="12" VerticalOptions="Center">
+                    <Label Text="📂"
+                           FontSize="56"
+                           HorizontalOptions="Center"
+                           Opacity="0.55" />
+                    <Label Text="{Binding NoRecentFilesText}"
+                           Style="{StaticResource HeaderTitle}"
+                           FontSize="17"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding NoRecentFilesHint}"
+                           Style="{StaticResource HintText}"
+                           FontSize="13"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="services:RecentFile">
+                    <Border Style="{StaticResource ListCard}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="14,12" ColumnSpacing="12">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnRecentFileSelected" />
+                            </Grid.GestureRecognizers>
+
+                            <Image Grid.Column="0"
+                                   Source="{AppThemeBinding Light=ic_file.png, Dark=ic_file_dark.png}"
+                                   WidthRequest="28"
+                                   HeightRequest="28"
+                                   VerticalOptions="Center" />
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                <Label Text="{Binding FileName}"
+                                       Style="{StaticResource BodyText}"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="MiddleTruncation"
+                                       MaxLines="1" />
+                                <Label Text="{Binding Details}"
+                                       Style="{StaticResource HintText}" />
+                                <Label Text="{Binding LastOpenedText}"
+                                       Style="{StaticResource HintText}"
+                                       FontSize="11"
+                                       Opacity="0.8" />
+                            </VerticalStackLayout>
+
+                            <Button Grid.Column="2"
+                                    ImageSource="{AppThemeBinding Light=ic_close.png, Dark=ic_close_dark.png}"
+                                    Style="{StaticResource CardIconButton}"
+                                    SemanticProperties.Description="{Binding Source={RelativeSource AncestorType={x:Type pages:MainPage}}, Path=RemoveRecentText, x:DataType=pages:MainPage}"
+                                    Clicked="OnRemoveRecentClicked"
+                                    VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Accion principal -->
+        <Grid Grid.Row="2" Padding="16,8,16,20">
+            <Button x:Name="SelectFileBtn"
+                    AutomationId="SelectFile"
+                    Style="{StaticResource PrimaryButton}"
+                    HeightRequest="52"
+                    Clicked="OnSelectFileClicked"
+                    HorizontalOptions="Fill" />
+        </Grid>
+
     </Grid>
 
 </ContentPage>

@@ -5,6 +5,20 @@ Todos los cambios relevantes de TXT Reader se documentan en este archivo.
 El formato sigue las pautas de la constitucion del proyecto (versionado
 sincronizado entre `ApplicationDisplayVersion` y `ApplicationVersion`).
 
+## [2026.12.17.02] (versionCode 2026121702)
+
+### Cambiado
+- **Pantalla principal con el estilo de PDF Reader**: tarjeta de cabecera con logo, nombre y lema
+  («Tus textos, solo en tu dispositivo») y botón de información con icono; los recientes, cada uno
+  en su tarjeta con el tamaño y cuándo se abrió («Hoy 10:30», «Ayer…» o la fecha), bajo el rótulo
+  «ARCHIVOS RECIENTES»; y el botón de abrir abajo, siempre a mano. La lista ya no tiene altura fija.
+
+### Añadido
+- Botón para **quitar un archivo de recientes** (el fichero no se toca) y aviso con pista cuando la
+  lista está vacía.
+- En el tema oscuro, los iconos de información y de archivo de la principal van en morado claro
+  (en el morado de marca apenas se veían).
+
 ## [2026.12.13.0] (versionCode 2026121300)
 
 ### Cambiado

@@ -306,4 +306,19 @@ Do you want to update?</value>
   <data name="ShowXml" xml:space="preserve">
     <value>View formatted XML</value>
   </data>
+  <data name="MainTagline" xml:space="preserve">
+    <value>Your texts, only on your device</value>
+  </data>
+  <data name="NoRecentFilesHint" xml:space="preserve">
+    <value>Open a text file and it will appear here</value>
+  </data>
+  <data name="RecentToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="RecentYesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="RemoveRecent" xml:space="preserve">
+    <value>Remove from recent files</value>
+  </data>
 </root>
